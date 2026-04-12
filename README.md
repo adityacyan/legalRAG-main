@@ -1,6 +1,6 @@
 # **LegalRAG**  
 
-A Retrieval-Augmented Generation (RAG) system for legal document analysis, built with **FastAPI**, **Pinecone**, and **Llama 3.3 via Groq Inference**.  
+A Retrieval-Augmented Generation (RAG) system for legal document analysis, built with **FastAPI**, **Pinecone**, and multi-provider LLM support (**Groq + Llama 3.3** / **Amazon Bedrock + Claude**).  
 
 ## **Overview**  
 
@@ -13,7 +13,7 @@ LegalRAG is an AI-powered system that retrieves and analyzes legal documents bas
  **Session-Based Handling** – Supports session-based query tracking for better user experience.  
  **FastAPI Backend** – Provides a scalable and efficient REST API.  
  **Concurrency Handling** – Manages multiple legal research sessions efficiently.  
- **Llama 3.3 via Groq Inference** – High-speed, low-latency language model inference.  
+ **Multi-Provider LLM Support** – Supports Llama 3.3 via Groq Inference and Claude / Llama models via Amazon Bedrock.  
 
 ---  
 
@@ -44,11 +44,35 @@ pip install -r requirements.txt
 ## **Configuration**  
 
 Create a `.env` file and add the following variables:  
+
+### **Common Variables**
 ```
 PINECONE_API_KEY=your_pinecone_api_key
 INDEX_NAME=your_pinecone_index_name
-GROQ_API_KEY=your_groq_api_key
+LLM_PROVIDER=groq
 ```
+
+### **Groq Configuration** (when `LLM_PROVIDER=groq`)
+```
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=llama-3.3-70b-versatile
+```
+
+### **Amazon Bedrock + Claude Configuration** (when `LLM_PROVIDER=bedrock`)
+```
+AWS_ACCESS_KEY_ID=your_aws_access_key
+AWS_SECRET_ACCESS_KEY=your_aws_secret_key
+AWS_REGION=us-east-1
+BEDROCK_MODEL_ID=anthropic.claude-3-sonnet-20240229
+```
+
+**Supported Claude models:**
+| Model ID | Description |
+|----------|-------------|
+| `anthropic.claude-3-sonnet-20240229` | Claude 3 Sonnet – best balance of speed & accuracy |
+| `anthropic.claude-3-haiku-20240307` | Claude 3 Haiku – fastest, lightest |
+| `anthropic.claude-3-opus-20240229` | Claude 3 Opus – highest accuracy |
+| `anthropic.claude-3-5-sonnet-20241022` | Claude 3.5 Sonnet – latest, enhanced reasoning |
 
 ---  
 
@@ -100,13 +124,22 @@ The Streamlit interface will be available at **http://localhost:8501**
 
 ---  
 
-## **Llama 3.3 via Groq Inference**  
+## **LLM Provider Support**  
 
+The system supports two LLM backends, configurable via the `LLM_PROVIDER` environment variable:
+
+### **Groq Inference** (Default)
+- **Models:** Llama 3.3 70B, Mixtral, Gemma, and more
 - **Inference Speed:** <15ms per query response  
 - **Token Throughput:** ~500 tokens/sec  
-- **Latency:** Low-latency response optimized for real-time queries  
-- **Memory Usage:** Efficient memory footprint compared to traditional on-device LLMs  
-- **Scalability:** Supports concurrent user queries without degradation  
+- **Configuration:** Set `LLM_PROVIDER=groq` with your `GROQ_API_KEY`
+
+### **Amazon Bedrock + Claude** (Recommended)
+- **Models:** Claude 3 Opus / Sonnet / Haiku, Claude 3.5 Sonnet – purpose-built for legal reasoning
+- **IAM-based access** – no separate API key needed
+- **Configuration:** Set `LLM_PROVIDER=bedrock` with your AWS credentials
+- **VPC-compatible** for enterprise security requirements
+- **Best for legal:** Claude excels at nuanced legal document analysis, clause interpretation, and long-context understanding  
 
 ---  
 
@@ -131,10 +164,12 @@ This RAG system supports multiple concurrent users by assigning unique `session_
    ```bash
    gunicorn app.main:app -k uvicorn.workers.UvicornWorker --workers 1 --threads 2 --timeout 120
    ```
-3. **Environment Variables:**  
+3. **Environment Variables:**   
    - `PINECONE_API_KEY`  
    - `INDEX_NAME`  
-   - `GROQ_API_KEY`  
+   - `LLM_PROVIDER` (`groq` or `bedrock`)  
+   - `GROQ_API_KEY` (if using Groq)  
+   - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` (if using Bedrock)  
 
 ---  
 

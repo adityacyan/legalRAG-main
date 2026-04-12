@@ -1,9 +1,13 @@
-from langchain_groq import ChatGroq
 from langchain.memory import ConversationBufferWindowMemory
 from langchain.chains import ConversationalRetrievalChain
 from langchain.prompts import PromptTemplate, ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
 from src.config import config
 import logging
+
+if config.LLM_PROVIDER == "groq":
+    from langchain_groq import ChatGroq as LLMClass
+elif config.LLM_PROVIDER == "bedrock":
+    from langchain_aws import ChatBedrock as LLMClass
 
 logging.basicConfig(
     level=logging.INFO,
@@ -18,13 +22,24 @@ logger = logging.getLogger(__name__)
 class LegalDocumentAssistant:
     
     def __init__(self, vectorstore):
-        self.llm = ChatGroq(
-            api_key=config.GROQ_API_KEY,
-            model_name="llama-3.3-70b-versatile",
-            streaming=False,
-            temperature=0.3,  
-            max_tokens=1024
-        )
+        if config.LLM_PROVIDER == "groq":
+            self.llm = LLMClass(
+                api_key=config.GROQ_API_KEY,
+                model_name=config.GROQ_MODEL,
+                streaming=False,
+                temperature=0.3,
+                max_tokens=1024
+            )
+        elif config.LLM_PROVIDER == "bedrock":
+            self.llm = LLMClass(
+                aws_access_key_id=config.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY,
+                region_name=config.AWS_REGION,
+                model_id=config.BEDROCK_MODEL_ID,
+                streaming=False,
+                temperature=0.3,
+                max_tokens=1024
+            )
         
         self.memory = ConversationBufferWindowMemory(
             memory_key="chat_history",
